@@ -3,8 +3,9 @@ name: Docker
 on:
   push:
     paths:
-      # temporary disabled
       - '*Dockerfile'
+      - '.github/workflows/docker-publish.yml'
+  workflow_dispatch:
 
 jobs:
   build:
@@ -12,38 +13,37 @@ jobs:
     permissions:
       contents: read
       packages: write
+    env:
+      LATEST_VERSION: '7.24'
+    strategy:
+      matrix:
+        routeros_version: ['7.23', '7.24']
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
-        with:
-          # https://github.com/actions/checkout/issues/701
-          fetch-depth: 0
 
-      - run: echo "GIT_TAG=`echo v$(sed -nE 's/^.*ROUTEROS_VERSION="([0-9]+\.[0-9]+).*?"/\1/p' Dockerfile)`" >> $GITHUB_ENV
-
-      - name: Log into registry #1
-        if: github.event_name != 'pull_request'
+      - name: Log into registry
         uses: docker/login-action@v3
         with:
-          username: ${{ secrets.DOCKERHUB_USER1 }}
-          password: ${{ secrets.DOCKERHUB_TOKEN1 }}
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and push Docker image to the repo #1
+      - name: Compute image tags
+        id: tags
+        run: |
+          repo="ghcr.io/${GITHUB_REPOSITORY_OWNER}/routeros"
+          tags="${repo}:v${{ matrix.routeros_version }}"
+          if [ '${{ matrix.routeros_version }}' = "${LATEST_VERSION}" ]; then
+            tags="${tags},${repo}:latest"
+          fi
+          echo "tags=${tags}" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push Docker image
         uses: docker/build-push-action@v6
         with:
-          push: ${{ github.event_name != 'pull_request' }}
-          tags: ${{ secrets.DOCKERHUB_USER1 }}/routeros:latest,${{ secrets.DOCKERHUB_USER1 }}/routeros:${{ env.GIT_TAG }}
-
-      - name: Log into registry #2
-        if: github.event_name != 'pull_request'
-        uses: docker/login-action@v3
-        with:
-          username: ${{ secrets.DOCKERHUB_USER2 }}
-          password: ${{ secrets.DOCKERHUB_TOKEN2 }}
-
-      - name: Build and push Docker image to the repo #2
-        uses: docker/build-push-action@v6
-        with:
-          push: ${{ github.event_name != 'pull_request' }}
-          tags: ${{ secrets.DOCKERHUB_USER2 }}/routeros:latest,${{ secrets.DOCKERHUB_USER2 }}/routeros:${{ env.GIT_TAG }}
+          push: true
+          build-args: |
+            ROUTEROS_VERSION=${{ matrix.routeros_version }}
+          tags: ${{ steps.tags.outputs.tags }}

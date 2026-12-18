@@ -1,3 +1,5 @@
+ARG ROUTEROS_VERSION=7.24
+
 FROM alpine:3.22.1
 
 LABEL maintainer="Vaerh <vaerh@tutanota.com>"
@@ -21,9 +23,10 @@ RUN set -xe \
 
 
 # Environments which may be change
-ENV ROUTEROS_VERSION="7.22"
-ENV ROUTEROS_IMAGE="chr-$ROUTEROS_VERSION.vdi"
-ENV ROUTEROS_PATH="https://download.mikrotik.com/routeros/$ROUTEROS_VERSION/$ROUTEROS_IMAGE"
+ARG ROUTEROS_VERSION
+ENV ROUTEROS_VERSION="${ROUTEROS_VERSION}"
+ENV ROUTEROS_IMAGE="chr-${ROUTEROS_VERSION}.vdi"
+ENV ROUTEROS_PATH="https://download.mikrotik.com/routeros/${ROUTEROS_VERSION}/${ROUTEROS_IMAGE}"
 
 # Download VDI image from remote site
 RUN wget -qO- "$ROUTEROS_PATH".zip | bsdtar -C /routeros/ -xf- || wget "$ROUTEROS_PATH" -O "/routeros/$ROUTEROS_IMAGE"

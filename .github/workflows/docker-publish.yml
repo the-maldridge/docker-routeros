@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - '*Dockerfile'
+      - 'scripts/**'
       - '.github/workflows/docker-publish.yml'
   workflow_dispatch:
 

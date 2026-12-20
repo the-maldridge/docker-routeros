@@ -37,7 +37,8 @@ prepare_intf $default_dev1 $QEMU_BRIDGE_ETH1
 udhcpd -I $DUMMY_DHCPD_IP -f $DHCPD_CONF_FILE &
 
 # And run the VM! A brief explanation of the options here:
-# -enable-kvm: Use KVM for this VM (much faster for our case).
+# -accel: use KVM if /dev/kvm is available (much faster), otherwise emulate.
+#         Without this QEMU always emulates, even when the device is passed in.
 # -nographic: disable SDL graphics.
 # -serial mon:stdio: use "monitored stdio" as our serial output.
 # -nic: Use a TAP interface with our custom up/down scripts.
@@ -46,6 +47,8 @@ udhcpd -I $DUMMY_DHCPD_IP -f $DHCPD_CONF_FILE &
 exec qemu-system-x86_64 \
    -nographic -serial mon:stdio \
    -vnc 0.0.0.0:0 \
+   -accel kvm \
+   -accel tcg \
    -m 512 \
    -smp 4,sockets=1,cores=4,threads=1 \
    -nic tap,id=qemu1,mac=54:05:AB:CD:12:31,script=$QEMU_IFUP,downscript=$QEMU_IFDOWN \

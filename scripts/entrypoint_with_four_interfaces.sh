@@ -55,7 +55,8 @@ prepare_intf $default_dev3 $QEMU_BRIDGE_ETH3
 prepare_intf $default_dev4 $QEMU_BRIDGE_ETH4
 
 # And run the VM! A brief explanation of the options here:
-# -enable-kvm: Use KVM for this VM (much faster for our case).
+# -accel: use KVM if /dev/kvm is available (much faster), otherwise emulate.
+#         Without this QEMU always emulates, even when the device is passed in.
 # -nographic: disable SDL graphics.
 # -serial mon:stdio: use "monitored stdio" as our serial output.
 # -nic: Use a TAP interface with our custom up/down scripts.
@@ -65,6 +66,8 @@ MAC_BASE=$(printf '54:05:AB:%02X:%02X:%X\n' $[RANDOM%256] $[RANDOM%256] $[RANDOM
 exec qemu-system-x86_64 \
    -nographic -serial mon:stdio \
    -vnc 0.0.0.0:0 \
+   -accel kvm \
+   -accel tcg \
    -m 512 \
    -smp 4,sockets=1,cores=4,threads=1 \
    -nic tap,id=qemu1,mac=${MAC_BASE}1,script=$QEMU_IFUP,downscript=$QEMU_IFDOWN \
